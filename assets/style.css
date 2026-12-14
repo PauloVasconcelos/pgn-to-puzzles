@@ -1,5 +1,5 @@
 :root {
-  --bg: #1A1B1E; --surface: #25262b; --raised: #2C2E33; --line: #373A40; --line-soft: #2f3136;
+  --bg: #1A1B1E; --surface: #25262b; --raised: #2C2E33; --line: #5C5F66; --line-soft: #474A50;
   --text: #C1C2C5; --bright: #F1F3F5; --dim: #909296;
   --blue: #228be6; --blue-hover: #1c7ed6; --blue-soft: rgba(34, 139, 230, 0.15); --blue-text: #74c0fc;
   --orange: #F9A655; --cream: #FED39B; --brown: #894E3F;
@@ -99,7 +99,7 @@ tr.skipped td { color: var(--yellow); }
 .anatomy { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 26px; align-items: start; }
 .board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
 .board div { position: relative; }
-.board .l { background: var(--cream); } .board .d { background: var(--brown); }
+.board .l { background: #e9ecef; } .board .d { background: #868e96; }
 .board .hl::after { content: ""; position: absolute; inset: 0; background: rgba(34, 139, 230, 0.5); }
 .board img { position: absolute; inset: 4%; width: 92%; height: 92%; z-index: 1; }
 .boardcap { font-size: 0.82rem; color: var(--dim); margin: 8px 0 0; }
