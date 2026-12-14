@@ -13,6 +13,11 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="assets/encroissant_logo.png" alt="En Croissant logo"><span>PGN to Puzzles in En Croissant</span></a>
+    <nav aria-label="Sections">
+      <a href="index.html" aria-current="page">Convert</a>
+      <a href="rules.html">Rules</a>
+      <a href="https://github.com/PauloVasconcelos/pgn-to-puzzles" target="_blank" rel="noopener">GitHub</a>
+    </nav>
     <a class="by" href="https://www.youtube.com/@Underkkover" target="_blank" rel="noopener"><span>by</span><img src="assets/underkkover_logo.png" alt="Underkkover Chess"></a>
   </div>
 </header>
@@ -82,7 +87,7 @@
             <h3>Build the database</h3>
             <div class="actions">
               <button class="btn" id="go">Convert</button>
-              <button class="btn ghost" id="sample" type="button">Try with 3 sample puzzles</button>
+              <button class="btn ghost" id="sample" type="button">Test with the first 3 games</button>
             </div>
             <div class="bar" id="bar" hidden><i></i></div>
             <div id="status" role="status" aria-live="polite"></div>
@@ -112,6 +117,7 @@
     <div>
       <a href="https://www.youtube.com/@Underkkover" target="_blank" rel="noopener"><img class="uk" src="assets/underkkover_logo.png" alt="Underkkover Chess"></a>
       <p>Made by Underkkover Chess for the En Croissant community. An independent tool, not an official part of En Croissant.</p>
+      <p>Free and open: the <a href="https://github.com/PauloVasconcelos/pgn-to-puzzles" target="_blank" rel="noopener">project is on GitHub</a>.</p>
     </div>
     <div>
       <p>Drop a PGN with positions and their solutions. This page builds the puzzle database file that En Croissant reads, ready to train with.</p>
@@ -124,7 +130,7 @@
     </div>
     <div>
       <p><a href="https://encroissant.org" target="_blank" rel="noopener">En Croissant</a> is the free and open source chess database by Francisco Salgueiro (GPL-3.0). Its logo is shown here to say what this tool is for.</p>
-      <p>Built with <a href="https://github.com/duckdb/duckdb-wasm" target="_blank" rel="noopener">DuckDB-Wasm</a> (MIT), <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener">chess.js</a> (BSD-2-Clause) and <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js 19</a> (GPL-3.0, <a href="assets/stockfish/Copying.txt">licence</a>, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>).</p>
+      <p>Built with <a href="https://github.com/duckdb/duckdb-wasm" target="_blank" rel="noopener">DuckDB-Wasm</a> (MIT), <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener">chess.js</a> (BSD-2-Clause) and <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js 19</a> (GPL-3.0, <a href="assets/stockfish/Copying.txt">licence</a>, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>). Pieces by Colin M.L. Burnett (GPL-2.0 or later).</p>
     </div>
   </div>
 </footer>
@@ -139,33 +145,6 @@ const sq = (f, r) => FILES[f] + (r + 1);
 const ENGINE_URL = 'assets/stockfish/stockfish-19-lite-single.js';
 const TEST = new URLSearchParams(location.search).has('test');
 const ENGINE_NODES = parseInt(new URLSearchParams(location.search).get('nodes'), 10) || 12000;
-const SAMPLE = `[Event "Mate in 2"]
-[White "Henry Buckle"]
-[Black "NN"]
-[Site "London, 1840"]
-[FEN "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1"]
-[SetUp "1"]
-
-1. Nf6+ gxf6 2. Bxf7# *
-
-[Event "Mate in 2"]
-[White "Louis Paulsen"]
-[Black "Blachy"]
-[Site "New York, 1857"]
-[FEN "1rb4r/pkPp3p/1b1P3n/1Q6/N3Pp2/8/P1P3PP/7K w - - 1 1"]
-[SetUp "1"]
-
-1. Qd5+ Ka6 2. cxb8=N# *
-
-[Event "Mate in 2"]
-[White "Paul Morphy"]
-[Black "Duke Isouard"]
-[Site "Paris, 1858"]
-[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 1"]
-[SetUp "1"]
-
-1. Qb8+ Nxb8 2. Rd8# *
-`;
 
 /* ---------- reading the PGN ---------- */
 function parseGames(text) {
@@ -426,14 +405,14 @@ $('file').addEventListener('change', () => takeFiles($('file').files));
 ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', (e) => takeFiles(e.dataTransfer.files));
-$('sample').addEventListener('click', () => { picked = [{ name: '3 sample puzzles.pgn', text: SAMPLE }]; $('name').value = '3 Sample Puzzles'; showFiles(); run(); });
+$('sample').addEventListener('click', () => run(3));   // a quick check on the first games of the user's own PGN
 $('leadin').addEventListener('change', () => { $('mode').disabled = $('leadin').checked; });
 
 function setStatus(text, isError) { $('status').textContent = text; $('status').className = isError ? 'err' : ''; }
 function setBar(part) { $('bar').hidden = false; $('bar').firstElementChild.style.width = Math.round(part * 100) + '%'; }
 
 let busy = false;
-async function run() {
+async function run(limit) {
   if (busy) return;
   busy = true; $('go').disabled = true; $('sample').disabled = true;
   $('result').hidden = true; $('reportWrap').hidden = true; window.__result = null;
@@ -442,8 +421,10 @@ async function run() {
   try {
     const text = picked.length ? picked.map((f) => f.text).join('\n\n') : $('pgn').value;
     if (!text.trim()) throw new Error('choose a PGN file or paste the PGN text first');
-    const games = parseGames(text);
-    if (!games.length) throw new Error('no game was found in the PGN');
+    const all = parseGames(text);
+    if (!all.length) throw new Error('no game was found in the PGN');
+    const isTest = limit > 0 && all.length > limit;
+    const games = isTest ? all.slice(0, limit) : all;
     const opts = { hasLeadIn: $('leadin').checked, rating: parseInt($('rating').value, 10) || 1250 };
     let engineNote = '';
     if (!opts.hasLeadIn && $('mode').value === 'engine') {
@@ -473,14 +454,14 @@ async function run() {
     setStatus('Writing the database file...'); setBar(0.95);
     const buf = await buildDatabase(puzzles);
     setBar(1);
-    const name = ($('name').value.trim() || 'My Puzzles').replace(/[\\/:*?"<>|]/g, '_') + '.duckdb';
+    const name = ($('name').value.trim() || 'My Puzzles').replace(/[\\/:*?"<>|]/g, '_') + (isTest ? ' (test, first ' + limit + ')' : '') + '.duckdb';
     const a = $('dl');
     a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
     a.download = name;
     a.textContent = 'Download ' + name;
     $('resultTitle').textContent = puzzles.length + (puzzles.length === 1 ? ' puzzle is ready' : ' puzzles are ready') + (skipped.length ? ', ' + skipped.length + ' skipped' : '');
     $('result').hidden = false;
-    setStatus('Done.' + engineNote + (games.length > 400 ? ' The table shows the first 400 puzzles.' : ''));
+    setStatus((isTest ? 'Test done: the first ' + limit + ' of ' + all.length + ' games. Press Convert for the whole file.' : 'Done.') + engineNote + (games.length > 400 ? ' The table shows the first 400 puzzles.' : ''));
     const res = { ok: true, name, bytes: buf.length, count: puzzles.length, skipped, engineNote };
     if (TEST) {
       let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
@@ -495,7 +476,7 @@ async function run() {
   }
   busy = false; $('go').disabled = false; $('sample').disabled = false;
 }
-$('go').addEventListener('click', run);
+$('go').addEventListener('click', () => run());
 </script>
 </body>
 </html>

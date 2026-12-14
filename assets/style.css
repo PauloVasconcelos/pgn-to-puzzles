@@ -23,7 +23,7 @@ nav { margin-left: auto; display: flex; gap: 4px; }
 nav a { color: var(--text); text-decoration: none; padding: 7px 12px; border-radius: var(--radius); font-size: 0.93rem; }
 nav a:hover { background: var(--raised); color: var(--bright); }
 nav a[aria-current] { color: var(--bright); background: var(--raised); }
-.by { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 0.8rem; text-decoration: none; padding-left: 12px; border-left: 1px solid var(--line); }
+.by { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 0.8rem; text-decoration: none; padding-left: 12px; border-left: 1px solid var(--line); }
 .by img { height: 24px; width: auto; display: block; }
 
 .hero { padding-top: 34px; padding-bottom: 10px; }

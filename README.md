@@ -4,6 +4,8 @@ Convert a PGN into a puzzle database for [En Croissant](https://encroissant.org)
 
 **Open the converter:** https://paulovasconcelos.github.io/pgn-to-puzzles/
 
+**Rules of a puzzle database:** https://paulovasconcelos.github.io/pgn-to-puzzles/rules.html
+
 ## What it does
 
 You give it a PGN with one game per puzzle: the position in the `FEN` header and the solution as the main line. It builds the `.duckdb` file that En Croissant reads in its Puzzles tab.

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules of an En Croissant puzzle database - Underkkover Chess</title>
+<meta name="description" content="How a puzzle database for En Croissant is built: the file, the tables, the moves, rating and themes.">
+<link rel="icon" href="assets/encroissant_logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/encroissant_logo.png" alt="En Croissant logo"><span>PGN to Puzzles in En Croissant</span></a>
+    <nav aria-label="Sections">
+      <a href="index.html">Convert</a>
+      <a href="rules.html" aria-current="page">Rules</a>
+      <a href="https://github.com/PauloVasconcelos/pgn-to-puzzles" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <a class="by" href="https://www.youtube.com/@Underkkover" target="_blank" rel="noopener"><span>by</span><img src="assets/underkkover_logo.png" alt="Underkkover Chess"></a>
+  </div>
+</header>
+
+<main id="top">
+  <section id="rules" style="padding-top:34px">
+    <div class="wrap">
+      <h2>The rules of a puzzle database</h2>
+      <p class="lead">What En Croissant expects. The <a href="index.html">converter</a> follows all of this for you, and this is the reference if you build a file yourself.</p>
+
+      <div class="rules">
+
+        <div class="card wide">
+          <span class="tag">Anatomy of a puzzle</span>
+          <div class="anatomy">
+            <div>
+              <div class="board" id="board" aria-label="Chess position of the example puzzle"></div>
+              <p class="boardcap">What you see when the puzzle starts: the app has already played <b>Nxd7</b> (highlighted) and it is White to move.</p>
+            </div>
+            <div>
+              <div class="field"><span class="k">fen</span><div class="v">4kb1r/p2B1ppp/4qn2/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 15</div></div>
+              <div class="field"><span class="k">moves</span><div class="v">f6d7 b3b8 d7b8 d1d8</div></div>
+              <div class="chips">
+                <div class="chip app"><b>f6d7</b><small>The app plays it for the opponent</small></div>
+                <div class="chip you"><b>b3b8</b><small>You: Qb8+</small></div>
+                <div class="chip app"><b>d7b8</b><small>The app answers</small></div>
+                <div class="chip you"><b>d1d8</b><small>You: Rd8, mate</small></div>
+              </div>
+              <ul style="margin-top:16px">
+                <li>The <code>fen</code> is the position <b>one move before</b> your turn.</li>
+                <li>The first move in <code>moves</code> belongs to the opponent. The app plays it, then you solve.</li>
+                <li>You play the side that is <b>not</b> to move in the <code>fen</code>, and the board is turned to your side.</li>
+                <li>The line ends on your move, so the number of moves is even.</li>
+                <li>Moves are written from square to square: <code>b3b8</code>. A promotion adds the piece: <code>c7b8n</code>.</li>
+              </ul>
+              <p class="hint">Example: Morphy against the Duke of Brunswick and Count Isouard, Paris 1858.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag">The file</span>
+          <h3>One DuckDB file in the puzzles folder</h3>
+          <ul>
+            <li>A DuckDB database whose name ends in <code>.duckdb</code>.</li>
+            <li>The file name is the title shown in "Select database".</li>
+            <li>The app reads the folder when a Puzzles tab opens. A new file shows in a newly opened tab.</li>
+            <li>The old SQLite puzzle files (<code>.db3</code>) are no longer accepted.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="tag">Where it goes</span>
+          <h3>Settings, Directories, Puzzles directory</h3>
+          <p style="margin:0 0 10px">That setting shows the folder on your computer, and lets you change it. The defaults:</p>
+          <div class="tablewrap" style="margin-top:0">
+            <table class="paths">
+              <tr><td>Windows</td><td><code>%APPDATA%\org.encroissant.app\puzzles</code></td></tr>
+              <tr><td>macOS</td><td><code>~/Library/Application Support/org.encroissant.app/puzzles</code></td></tr>
+              <tr><td>Linux</td><td><code>~/.local/share/org.encroissant.app/puzzles</code></td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="card wide">
+          <span class="tag">The tables</span>
+          <h3>Three tables, all required</h3>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Table</th><th>Columns</th><th>What it holds</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">puzzles</td><td><code>id</code> <code>fen</code> <code>moves</code> <code>rating</code> <code>rating_deviation</code> <code>popularity</code> <code>nb_plays</code></td><td>One row per puzzle. <code>id</code> is a unique whole number.</td></tr>
+                <tr><td class="mono">themes</td><td><code>id</code> <code>name</code></td><td>The theme names offered in the theme filter. May be empty.</td></tr>
+                <tr><td class="mono">puzzle_themes</td><td><code>puzzle_id</code> <code>theme_id</code></td><td>Which puzzle has which theme. May be empty.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><span class="c">-- the exact definitions used by the Lichess puzzle database of En Croissant</span>
+CREATE TABLE puzzles(id INTEGER PRIMARY KEY, fen VARCHAR NOT NULL, moves VARCHAR NOT NULL,
+  rating INTEGER NOT NULL, rating_deviation INTEGER NOT NULL,
+  popularity INTEGER NOT NULL, nb_plays INTEGER NOT NULL);
+CREATE TABLE themes(id INTEGER PRIMARY KEY, "name" VARCHAR NOT NULL);
+CREATE TABLE puzzle_themes(puzzle_id INTEGER NOT NULL, theme_id INTEGER NOT NULL);</pre>
+        </div>
+
+        <div class="card">
+          <span class="tag">Solving</span>
+          <h3>What counts as correct</h3>
+          <ul>
+            <li>Only the move written in the line is accepted.</li>
+            <li>One exception: any move that gives checkmate is accepted.</li>
+            <li>One line per puzzle. Variations, comments and titles are not stored.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="tag">Rating</span>
+          <h3>Every puzzle needs one</h3>
+          <ul>
+            <li>The app only serves puzzles whose rating is inside the range set in the puzzle settings. Nothing in range gives a "no puzzles" error.</li>
+            <li>That range starts at 1000 to 1500 and can be set anywhere from 600 to 2800, so a rating outside 600 to 2800 can never be served.</li>
+            <li>In progressive mode the range moves to the last rating plus 50 to plus 100 after each puzzle. A collection with one single rating runs dry after the first puzzle, so turn that mode off.</li>
+            <li><code>rating_deviation</code>, <code>popularity</code> and <code>nb_plays</code> must be filled, but they do not decide which puzzle comes next.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="tag">Themes</span>
+          <h3>Optional, and useful as a filter</h3>
+          <ul>
+            <li>Names follow the Lichess puzzle themes, for example <code>mate</code>, <code>mateIn2</code>, <code>endgame</code>, <code>rookEndgame</code>, <code>short</code>.</li>
+            <li>This converter adds the ones it can see by itself: mate and its length, the length of the line, and the kind of endgame.</li>
+            <li>Add your own with a <code>Themes</code> header in the PGN, separated by spaces.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="tag">Your PGN</span>
+          <h3>What the converter reads</h3>
+          <ul>
+            <li>One game per puzzle, with the position in the <code>FEN</code> header.</li>
+            <li>The main line is the solution. Variations and comments are ignored.</li>
+            <li>Optional headers: <code>Rating</code> and <code>Themes</code>.</li>
+            <li>If the line ends on an opponent move, that last move is dropped.</li>
+          </ul>
+          <pre>[Event "Mate in 2"]
+[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1"]
+[SetUp "1"]
+[Rating "1400"]
+
+1. Qb8+ Nxb8 2. Rd8# *</pre>
+        </div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a href="https://www.youtube.com/@Underkkover" target="_blank" rel="noopener"><img class="uk" src="assets/underkkover_logo.png" alt="Underkkover Chess"></a>
+      <p>Made by Underkkover Chess for the En Croissant community. An independent tool, not an official part of En Croissant.</p>
+      <p>Free and open: the <a href="https://github.com/PauloVasconcelos/pgn-to-puzzles" target="_blank" rel="noopener">project is on GitHub</a>.</p>
+    </div>
+    <div>
+      <p>Drop a PGN with positions and their solutions in the <a href="index.html">converter</a>. It builds the puzzle database file that En Croissant reads, ready to train with.</p>
+      <ul class="pills">
+        <li>Runs in your browser</li>
+        <li>Nothing is uploaded</li>
+        <li>Windows, macOS and Linux</li>
+        <li>Free</li>
+      </ul>
+    </div>
+    <div>
+      <p><a href="https://encroissant.org" target="_blank" rel="noopener">En Croissant</a> is the free and open source chess database by Francisco Salgueiro (GPL-3.0). Its logo is shown here to say what this tool is for.</p>
+      <p>Built with <a href="https://github.com/duckdb/duckdb-wasm" target="_blank" rel="noopener">DuckDB-Wasm</a> (MIT), <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener">chess.js</a> (BSD-2-Clause) and <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js 19</a> (GPL-3.0, <a href="assets/stockfish/Copying.txt">licence</a>, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>). Pieces by Colin M.L. Burnett (GPL-2.0 or later).</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+// The example position after the app has played Nxd7, drawn from its piece placement.
+(function () {
+  var rows = '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4'.split('/'), el = document.getElementById('board'), files = 'abcdefgh';
+  for (var r = 0; r < 8; r++) {
+    var f = 0;
+    rows[r].split('').forEach(function (ch) {
+      var n = /\d/.test(ch) ? parseInt(ch, 10) : 1;
+      for (var k = 0; k < n; k++, f++) {
+        var d = document.createElement('div'), name = files[f] + (8 - r);
+        d.className = ((r + f) % 2 ? 'd' : 'l') + (name === 'f6' || name === 'd7' ? ' hl' : '');
+        if (n === 1 && !/\d/.test(ch)) {
+          var i = document.createElement('img');
+          i.src = 'assets/pieces/' + (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase() + '.svg'; i.alt = '';
+          d.appendChild(i);
+        }
+        el.appendChild(d);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
