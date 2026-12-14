@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PGN to Puzzles in En Croissant - Underkkover Chess</title>
+<meta name="description" content="Turn a PGN of chess positions into a puzzle database for En Croissant. Runs in your browser, nothing is uploaded.">
+<link rel="icon" href="assets/encroissant_logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/encroissant_logo.png" alt="En Croissant logo"><span>PGN to Puzzles in En Croissant</span></a>
+    <a class="by" href="https://www.youtube.com/@Underkkover" target="_blank" rel="noopener"><span>by</span><img src="assets/underkkover_logo.png" alt="Underkkover Chess"></a>
+  </div>
+</header>
+
+<main id="top">
+  <section id="convert" style="padding-top:34px">
+    <div class="wrap">
+      <h2>Convert a PGN</h2>
+      <p class="lead">One game per puzzle: the position in the FEN header, the solution as the main line.</p>
+      <div class="card">
+
+        <div class="step">
+          <div class="num">1</div>
+          <div>
+            <h3>Your PGN</h3>
+            <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose PGN files">
+              <strong>Drop PGN files here, or click to choose</strong>
+              <span>Several files become one database</span>
+            </div>
+            <input type="file" id="file" accept=".pgn,.txt" multiple hidden>
+            <ul class="files" id="files"></ul>
+            <details class="paste">
+              <summary>Or paste the PGN text</summary>
+              <textarea id="pgn" spellcheck="false" placeholder='[Event "My puzzle"]&#10;[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1"]&#10;[SetUp "1"]&#10;&#10;1. Qb8+ Nxb8 2. Rd8# *'></textarea>
+            </details>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="num">2</div>
+          <div>
+            <h3>Options</h3>
+            <div class="grid2">
+              <div>
+                <label for="name">Database name</label>
+                <input type="text" id="name" value="My Puzzles" maxlength="80">
+                <p class="hint">The name shown in "Select database".</p>
+              </div>
+              <div>
+                <label for="rating">Rating (optional)</label>
+                <input type="number" id="rating" value="1250" min="600" max="2800">
+                <p class="hint">Every puzzle gets this rating, unless a game has its own <code>Rating</code> header. 1250 sits inside the range En Croissant starts with (1000 to 1500).</p>
+              </div>
+            </div>
+            <div class="grid2" style="margin-top:16px">
+              <div>
+                <label for="mode">The opponent's last move</label>
+                <select id="mode">
+                  <option value="engine">Chosen by the engine (logical move)</option>
+                  <option value="fast">First legal move (instant)</option>
+                </select>
+                <p class="hint">En Croissant always plays one move before you solve. If your PGN starts at the position to solve, that move is created here.</p>
+              </div>
+              <div>
+                <div class="check" style="margin-top:28px">
+                  <input type="checkbox" id="leadin">
+                  <label for="leadin">My games already start with the opponent's move (Lichess style)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="num">3</div>
+          <div>
+            <h3>Build the database</h3>
+            <div class="actions">
+              <button class="btn" id="go">Convert</button>
+              <button class="btn ghost" id="sample" type="button">Try with 3 sample puzzles</button>
+            </div>
+            <div class="bar" id="bar" hidden><i></i></div>
+            <div id="status" role="status" aria-live="polite"></div>
+            <div class="result" id="result" hidden>
+              <h3 id="resultTitle"></h3>
+              <div class="actions" style="margin-top:12px"><a class="btn dl" id="dl"></a></div>
+              <ol>
+                <li>In En Croissant, open <b>Settings</b>, then <b>Directories</b>, and look at <b>Puzzles directory</b>.</li>
+                <li>Put the downloaded file in that folder.</li>
+                <li>Open a new <b>Puzzles</b> tab and pick it in <b>Select database</b>.</li>
+                <li>If no puzzle comes up, set the rating range in the puzzle settings so it includes your rating, with progressive mode off.</li>
+              </ol>
+            </div>
+            <div class="tablewrap" id="reportWrap" hidden>
+              <table id="report"><thead><tr><th>#</th><th>Puzzle</th><th>Rating</th><th>Opponent's last move</th><th>Solution</th><th>Themes</th><th>Note</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a href="https://www.youtube.com/@Underkkover" target="_blank" rel="noopener"><img class="uk" src="assets/underkkover_logo.png" alt="Underkkover Chess"></a>
+      <p>Made by Underkkover Chess for the En Croissant community. An independent tool, not an official part of En Croissant.</p>
+    </div>
+    <div>
+      <p>Drop a PGN with positions and their solutions. This page builds the puzzle database file that En Croissant reads, ready to train with.</p>
+      <ul class="pills">
+        <li>Runs in your browser</li>
+        <li>Nothing is uploaded</li>
+        <li>Windows, macOS and Linux</li>
+        <li>Free</li>
+      </ul>
+    </div>
+    <div>
+      <p><a href="https://encroissant.org" target="_blank" rel="noopener">En Croissant</a> is the free and open source chess database by Francisco Salgueiro (GPL-3.0). Its logo is shown here to say what this tool is for.</p>
+      <p>Built with <a href="https://github.com/duckdb/duckdb-wasm" target="_blank" rel="noopener">DuckDB-Wasm</a> (MIT), <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener">chess.js</a> (BSD-2-Clause) and <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js 19</a> (GPL-3.0, <a href="assets/stockfish/Copying.txt">licence</a>, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>).</p>
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
+
+const $ = (id) => document.getElementById(id);
+const FILES = 'abcdefgh';
+const sq = (f, r) => FILES[f] + (r + 1);
+const ENGINE_URL = 'assets/stockfish/stockfish-19-lite-single.js';
+const TEST = new URLSearchParams(location.search).has('test');
+const ENGINE_NODES = parseInt(new URLSearchParams(location.search).get('nodes'), 10) || 12000;
+const SAMPLE = `[Event "Mate in 2"]
+[White "Henry Buckle"]
+[Black "NN"]
+[Site "London, 1840"]
+[FEN "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1"]
+[SetUp "1"]
+
+1. Nf6+ gxf6 2. Bxf7# *
+
+[Event "Mate in 2"]
+[White "Louis Paulsen"]
+[Black "Blachy"]
+[Site "New York, 1857"]
+[FEN "1rb4r/pkPp3p/1b1P3n/1Q6/N3Pp2/8/P1P3PP/7K w - - 1 1"]
+[SetUp "1"]
+
+1. Qd5+ Ka6 2. cxb8=N# *
+
+[Event "Mate in 2"]
+[White "Paul Morphy"]
+[Black "Duke Isouard"]
+[Site "Paris, 1858"]
+[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 1"]
+[SetUp "1"]
+
+1. Qb8+ Nxb8 2. Rd8# *
+`;
+
+/* ---------- reading the PGN ---------- */
+function parseGames(text) {
+  return text.replace(/^﻿/, '').replace(/\r/g, '').split(/\n\s*\n(?=\[[A-Za-z0-9_]+\s+")/).map((c) => c.trim()).filter(Boolean).map((c) => {
+    const headers = {}; let m;
+    const re = /^\s*\[([A-Za-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"\]\s*$/gm;
+    while ((m = re.exec(c))) headers[m[1].toLowerCase()] = m[2].replace(/\\"/g, '"');
+    return { headers, body: c.replace(re, '') };
+  });
+}
+
+// The main line only: comments, variations, move numbers, marks and the result are removed.
+function mainLine(body) {
+  let s = body.replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' ');
+  let prev;
+  do { prev = s; s = s.replace(/\([^()]*\)/g, ' '); } while (s !== prev);
+  return s.replace(/\$\d+/g, ' ').replace(/\d+\.+/g, ' ').split(/\s+/)
+    .filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)).map((t) => t.replace(/[!?]+$/, '')).filter(Boolean);
+}
+
+// Some sources write the move counter as 0, which is not valid FEN.
+function fixFen(fen) {
+  const p = fen.trim().split(/\s+/);
+  if (p.length < 2) p.push('w');
+  if (p.length < 3) p.push('-');
+  if (p.length < 4) p.push('-');
+  if (p.length < 5) p.push('0');
+  if (p.length < 6) p.push('1');
+  if (!(parseInt(p[4], 10) >= 0)) p[4] = '0';
+  if (!(parseInt(p[5], 10) >= 1)) p[5] = '1';
+  return p.slice(0, 6).join(' ');
+}
+
+/* ---------- the opponent's last move ---------- */
+// The app plays the first move of the list by itself, so a puzzle that starts at the solver's
+// position needs one earlier opponent move. Every legal quiet take-back is listed here.
+const TYPE_ORDER = { p: 0, k: 1, n: 2, b: 2, r: 3, q: 4 };
+function takeBacks(fen) {
+  const P = new Chess(fen);
+  const norm = P.fen().split(' ');
+  const target = norm.slice(0, 4).join(' ');
+  const S = norm[1], O = S === 'w' ? 'b' : 'w';
+  const castling = norm[2], fullmove = parseInt(norm[5], 10);
+  const grid = P.board();
+  const at = (f, r) => (f < 0 || f > 7 || r < 0 || r > 7) ? undefined : grid[7 - r][f];
+  const oppHasCastling = O === 'w' ? /[KQ]/.test(castling) : /[kq]/.test(castling);
+  const rawEp = fen.split(' ')[3];
+  const cands = [];
+  if (rawEp && rawEp !== '-') {               // the last move was this double pawn push
+    const f = FILES.indexOf(rawEp[0]);
+    cands.push(O === 'w' ? { from: sq(f, 1), to: sq(f, 3), type: 'p', dist: 2 } : { from: sq(f, 6), to: sq(f, 4), type: 'p', dist: 2 });
+  } else {
+    const rays = { r: [[1,0],[-1,0],[0,1],[0,-1]], b: [[1,1],[1,-1],[-1,1],[-1,-1]] };
+    rays.q = rays.r.concat(rays.b);
+    const steps = { n: [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]], k: rays.q };
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const pc = at(f, r);
+      if (!pc || pc.color !== O) continue;
+      if ((pc.type === 'k' || pc.type === 'r') && oppHasCastling) continue;
+      if (rays[pc.type]) {
+        for (const [df, dr] of rays[pc.type]) {
+          let x = f + df, y = r + dr, n = 1;
+          while (at(x, y) === null) { cands.push({ from: sq(x, y), to: sq(f, r), type: pc.type, dist: n }); x += df; y += dr; n++; }
+        }
+      } else if (steps[pc.type]) {
+        for (const [df, dr] of steps[pc.type]) if (at(f + df, r + dr) === null) cands.push({ from: sq(f + df, r + dr), to: sq(f, r), type: pc.type, dist: 1 });
+      } else {
+        const dir = O === 'w' ? -1 : 1, start = O === 'w' ? 1 : 6;
+        const back = r + dir;
+        if (back >= 1 && back <= 6 && at(f, back) === null) {
+          cands.push({ from: sq(f, back), to: sq(f, r), type: 'p', dist: 1 });
+          if (back + dir === start && at(f, start) === null) cands.push({ from: sq(f, start), to: sq(f, r), type: 'p', dist: 2 });
+        }
+      }
+    }
+  }
+  const out = [];
+  for (const c of cands) {
+    try {
+      const Q = new Chess(fen);
+      const piece = Q.remove(c.to);
+      Q.put(piece, c.from);
+      const placement = Q.fen().split(' ')[0];
+      const qFull = O === 'b' ? Math.max(1, fullmove - 1) : fullmove;
+      const qfen = `${placement} ${O} ${castling} - 0 ${qFull}`;
+      const T = new Chess(qfen);
+      const kingS = T.findPiece({ type: 'k', color: S })[0];
+      if (T.isAttacked(kingS, O)) continue;   // the solver cannot be in check with the opponent to move
+      const mv = T.move({ from: c.from, to: c.to });
+      if (T.fen().split(' ').slice(0, 4).join(' ') !== target) continue;
+      out.push({ fen: qfen, uci: c.from + c.to, san: mv.san, type: c.type, dist: c.dist });
+    } catch (e) { /* not a legal take-back */ }
+  }
+  out.sort((a, b) => TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.dist - b.dist || a.uci.localeCompare(b.uci));
+  return out;
+}
+
+/* ---------- the engine that judges those moves ---------- */
+class Engine {
+  constructor(url) {
+    this.handler = null;
+    this.worker = new Worker(url);
+    this.worker.onmessage = (e) => { const line = typeof e.data === 'string' ? e.data : String(e.data); if (this.handler) this.handler(line); };
+    this.failed = new Promise((_, reject) => { this.worker.onerror = (e) => reject(new Error('engine did not load: ' + (e.message || ''))); });
+    this.failed.catch(() => {});
+  }
+  until(test, ms) {
+    return Promise.race([this.failed, new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.handler = null; reject(new Error('engine did not answer')); }, ms);
+      this.handler = (line) => { if (test(line)) { clearTimeout(timer); this.handler = null; resolve(line); } };
+    })]);
+  }
+  async init() {
+    const ready = this.until((l) => l.trim() === 'uciok', 40000);
+    this.worker.postMessage('uci');
+    await ready;
+    const ok = this.until((l) => l.trim() === 'readyok', 40000);
+    this.worker.postMessage('isready');
+    await ok;
+  }
+  // Score of the position for the side to move, in centipawns (mate scores are very large).
+  async score(fen, nodes) {
+    let score = 0;
+    const done = this.until((l) => {
+      const m = l.match(/score (cp|mate) (-?\d+)/);
+      if (m) { const v = parseInt(m[2], 10); score = m[1] === 'cp' ? v : (v > 0 ? 100000 - v : -100000 - v); }
+      return l.startsWith('bestmove');
+    }, 30000);
+    this.worker.postMessage('position fen ' + fen);
+    this.worker.postMessage('go nodes ' + nodes);
+    await done;
+    return score;
+  }
+  stop() { try { this.worker.terminate(); } catch (e) { /* already gone */ } }
+}
+
+// The logical last move is the one after which the opponent lost the least: among all legal
+// take-backs, the earlier position where the opponent's best chance was the lowest.
+async function pickLeadIn(cands, engine) {
+  if (!engine || cands.length === 1) return cands[0];
+  let best = null;
+  for (const c of cands) {
+    c.score = await engine.score(c.fen, ENGINE_NODES);
+    if (!best || c.score < best.score - 15) best = c;   // the list is already in natural order, so ties keep the earlier one
+  }
+  return best;
+}
+
+/* ---------- one game to one puzzle ---------- */
+function themesFor(fenSolver, moves, endsInMate, extra) {
+  const t = [...extra];
+  const n = moves.length / 2;
+  if (endsInMate) { t.push('mate'); if (n <= 5) t.push('mateIn' + n); }
+  t.push(n === 1 ? 'oneMove' : n === 2 ? 'short' : n === 3 ? 'long' : 'veryLong');
+  const pieces = fenSolver.split(' ')[0].toLowerCase().replace(/[^qrbn]/g, '');
+  const kinds = new Set(pieces);
+  let eg = null;
+  if (kinds.size === 0) eg = 'pawnEndgame';
+  else if (kinds.size === 1) eg = { q: 'queenEndgame', r: 'rookEndgame', b: 'bishopEndgame', n: 'knightEndgame' }[pieces[0]];
+  else if (kinds.size === 2 && kinds.has('q') && kinds.has('r')) eg = 'queenRookEndgame';
+  if (eg) t.push('endgame', eg);
+  return [...new Set(t)];
+}
+
+async function convertGame(game, opts, engine) {
+  const h = game.headers;
+  if (!h.fen && !opts.hasLeadIn) throw new Error('no FEN header, so there is no position to solve');
+  const startFen = h.fen ? fixFen(h.fen) : new Chess().fen();
+  const c = new Chess(startFen);
+  const tokens = mainLine(game.body);
+  if (!tokens.length) throw new Error('no moves');
+  const uci = [], san = [];
+  for (const t of tokens) {
+    let mv;
+    try { mv = c.move(t, { strict: false }); } catch (e) { throw new Error('the move ' + t + ' is not legal in this position'); }
+    uci.push(mv.from + mv.to + (mv.promotion || '')); san.push(mv.san);
+  }
+  let fen = startFen, moves = uci, leadSan = san[0], sanLine = san.slice(1), note = '', invented = false;
+  if (!opts.hasLeadIn) {
+    const cands = takeBacks(startFen);
+    if (!cands.length) throw new Error('no legal earlier move exists for this position');
+    const li = await pickLeadIn(cands, engine);
+    fen = li.fen; moves = [li.uci, ...uci]; leadSan = li.san; sanLine = san; invented = true;
+  }
+  if (moves.length % 2 === 1) { moves = moves.slice(0, -1); sanLine = sanLine.slice(0, -1); note = 'last opponent move dropped'; }
+  if (moves.length < 2) throw new Error('no move for the solver');
+  const end = new Chess(fen);
+  let fenSolver = '';
+  moves.forEach((u, i) => { end.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (i === 0) fenSolver = end.fen(); });
+  const extra = (h.themes || h.theme || '').split(/[\s,;]+/).filter(Boolean);
+  const rating = Math.min(2800, Math.max(600, parseInt(h.rating || h.puzzlerating || '', 10) || opts.rating));   // the app's range slider goes from 600 to 2800
+  const players = [h.white, h.black].filter((x) => x && x !== '?').join(' vs ');
+  const label = h.event && h.event !== '?' ? h.event + (players && players.length < 40 ? ' (' + players + ')' : '') : players;
+  return { fen, moves: moves.join(' '), rating, themes: themesFor(fenSolver, moves, end.isCheckmate(), extra), label, leadSan, invented, sanLine: sanLine.join(' '), note };
+}
+
+/* ---------- writing the DuckDB file ---------- */
+// The file is written into the browser's private storage (OPFS): that is the route that
+// hands the finished database file back to the page. A fresh engine per conversion.
+const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+async function buildDatabase(puzzles) {
+  if (!navigator.storage || !navigator.storage.getDirectory) throw new Error('this browser cannot create the file here. Open the page from its web address (https) in a current browser.');
+  const root = await navigator.storage.getDirectory();
+  const file = 'out_' + Date.now() + '.duckdb';
+  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' }));
+  const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(workerUrl));
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  await db.open({ path: 'opfs://' + file, accessMode: duckdb.DuckDBAccessMode.READ_WRITE });
+  const conn = await db.connect();
+  const run = async (sql) => { try { return await conn.query(sql); } catch (e) { throw new Error('the database step failed (' + sql.slice(0, 40) + '): ' + (e && e.message || e)); } };
+  await run('CREATE TABLE puzzles(id INTEGER PRIMARY KEY, fen VARCHAR NOT NULL, moves VARCHAR NOT NULL, rating INTEGER NOT NULL, rating_deviation INTEGER NOT NULL, popularity INTEGER NOT NULL, nb_plays INTEGER NOT NULL)');
+  await run('CREATE TABLE themes(id INTEGER PRIMARY KEY, "name" VARCHAR NOT NULL)');
+  await run('CREATE TABLE puzzle_themes(puzzle_id INTEGER NOT NULL, theme_id INTEGER NOT NULL)');
+  const themeIds = new Map(), pRows = [], ptRows = [];
+  puzzles.forEach((p, i) => {
+    pRows.push(`(${i + 1}, ${q(p.fen)}, ${q(p.moves)}, ${p.rating}, 75, 100, 0)`);
+    for (const t of p.themes) {
+      if (!themeIds.has(t)) themeIds.set(t, themeIds.size + 1);
+      ptRows.push(`(${i + 1}, ${themeIds.get(t)})`);
+    }
+  });
+  for (let i = 0; i < pRows.length; i += 500) await run('INSERT INTO puzzles VALUES ' + pRows.slice(i, i + 500).join(','));
+  if (themeIds.size) await run('INSERT INTO themes VALUES ' + [...themeIds].map(([n, id]) => `(${id}, ${q(n)})`).join(','));
+  for (let i = 0; i < ptRows.length; i += 2000) await run('INSERT INTO puzzle_themes VALUES ' + ptRows.slice(i, i + 2000).join(','));
+  await run('CHECKPOINT');
+  await conn.close();
+  await db.dropFiles();
+  await db.terminate();
+  await new Promise((done) => setTimeout(done, 300));
+  const buf = new Uint8Array(await (await (await root.getFileHandle(file)).getFile()).arrayBuffer());
+  for (const n of [file, file + '.wal']) { try { await root.removeEntry(n); } catch (e) { /* already gone */ } }
+  if (!buf.length) throw new Error('the browser returned an empty file');
+  return buf;
+}
+
+/* ---------- the page ---------- */
+let picked = [];   // [{name, text}]
+function showFiles() {
+  $('files').innerHTML = '';
+  for (const f of picked) {
+    const li = document.createElement('li');
+    li.textContent = f.name + ' ';
+    const em = document.createElement('em'); em.textContent = '(' + parseGames(f.text).length + ' games)';
+    li.appendChild(em); $('files').appendChild(li);
+  }
+  if (picked.length === 1 && $('name').value === 'My Puzzles') $('name').value = picked[0].name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').slice(0, 80);
+}
+async function takeFiles(list) {
+  picked = [];
+  for (const f of list) picked.push({ name: f.name, text: await f.text() });
+  showFiles();
+}
+const drop = $('drop');
+drop.addEventListener('click', () => $('file').click());
+drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+$('file').addEventListener('change', () => takeFiles($('file').files));
+['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => takeFiles(e.dataTransfer.files));
+$('sample').addEventListener('click', () => { picked = [{ name: '3 sample puzzles.pgn', text: SAMPLE }]; $('name').value = '3 Sample Puzzles'; showFiles(); run(); });
+$('leadin').addEventListener('change', () => { $('mode').disabled = $('leadin').checked; });
+
+function setStatus(text, isError) { $('status').textContent = text; $('status').className = isError ? 'err' : ''; }
+function setBar(part) { $('bar').hidden = false; $('bar').firstElementChild.style.width = Math.round(part * 100) + '%'; }
+
+let busy = false;
+async function run() {
+  if (busy) return;
+  busy = true; $('go').disabled = true; $('sample').disabled = true;
+  $('result').hidden = true; $('reportWrap').hidden = true; window.__result = null;
+  const tbody = $('report').querySelector('tbody'); tbody.innerHTML = '';
+  let engine = null;
+  try {
+    const text = picked.length ? picked.map((f) => f.text).join('\n\n') : $('pgn').value;
+    if (!text.trim()) throw new Error('choose a PGN file or paste the PGN text first');
+    const games = parseGames(text);
+    if (!games.length) throw new Error('no game was found in the PGN');
+    const opts = { hasLeadIn: $('leadin').checked, rating: parseInt($('rating').value, 10) || 1250 };
+    let engineNote = '';
+    if (!opts.hasLeadIn && $('mode').value === 'engine') {
+      setStatus('Starting the engine...'); setBar(0);
+      try { engine = new Engine(ENGINE_URL); await engine.init(); }
+      catch (e) { if (engine) engine.stop(); engine = null; engineNote = ' The engine could not start, so the first legal move was used.'; }
+    }
+    const puzzles = [], skipped = [];
+    for (let i = 0; i < games.length; i++) {
+      setStatus(`Puzzle ${i + 1} of ${games.length}`); setBar(i / games.length * 0.92);
+      const tr = document.createElement('tr');
+      try {
+        const p = await convertGame(games[i], opts, engine);
+        puzzles.push(p);
+        [i + 1, p.label, p.rating, p.leadSan + (p.invented ? '' : ' (from the PGN)'), p.sanLine, p.themes.join(', '), p.note].forEach((v, k) => { const td = tr.insertCell(); td.textContent = v; if (k === 3 || k === 4) td.className = 'mono'; });
+      } catch (e) {
+        skipped.push({ game: i + 1, reason: e.message });
+        tr.className = 'skipped';
+        [i + 1, games[i].headers.event || '', '', '', '', '', 'Skipped: ' + e.message].forEach((v) => tr.insertCell().textContent = v);
+      }
+      if (i < 400 || tr.className) tbody.appendChild(tr);
+      if (i % 20 === 0) await new Promise((r) => setTimeout(r));
+    }
+    if (engine) { engine.stop(); engine = null; }
+    $('reportWrap').hidden = false;
+    if (!puzzles.length) throw new Error('no puzzle could be read from the PGN. See the notes in the table.');
+    setStatus('Writing the database file...'); setBar(0.95);
+    const buf = await buildDatabase(puzzles);
+    setBar(1);
+    const name = ($('name').value.trim() || 'My Puzzles').replace(/[\\/:*?"<>|]/g, '_') + '.duckdb';
+    const a = $('dl');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
+    a.download = name;
+    a.textContent = 'Download ' + name;
+    $('resultTitle').textContent = puzzles.length + (puzzles.length === 1 ? ' puzzle is ready' : ' puzzles are ready') + (skipped.length ? ', ' + skipped.length + ' skipped' : '');
+    $('result').hidden = false;
+    setStatus('Done.' + engineNote + (games.length > 400 ? ' The table shows the first 400 puzzles.' : ''));
+    const res = { ok: true, name, bytes: buf.length, count: puzzles.length, skipped, engineNote };
+    if (TEST) {
+      let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      res.base64 = btoa(bin); res.puzzles = puzzles;
+    }
+    window.__result = res;
+  } catch (e) {
+    if (engine) engine.stop();
+    $('bar').hidden = true;
+    setStatus('Could not convert: ' + (e && e.message || e), true);
+    window.__result = { ok: false, error: String(e && e.stack || e) };
+  }
+  busy = false; $('go').disabled = false; $('sample').disabled = false;
+}
+$('go').addEventListener('click', run);
+</script>
+</body>
+</html>
