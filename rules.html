@@ -135,38 +135,17 @@ CREATE TABLE puzzle_themes(puzzle_id INTEGER NOT NULL, theme_id INTEGER NOT NULL
 
         <div class="card">
           <span class="tag">Your PGN</span>
-          <h3>What the converter reads</h3>
-          <ul>
-            <li>One game per puzzle, with the position in the <code>FEN</code> header.</li>
-            <li>The main line is the solution. Variations and comments are ignored.</li>
-            <li>Optional headers: <code>Rating</code> and <code>Themes</code>.</li>
-            <li>If the line ends on an opponent move, that last move is dropped.</li>
-          </ul>
-        </div>
-
-        <div class="card wide">
-          <span class="tag">PGN example</span>
-          <h3>One puzzle, and where each part ends up</h3>
+          <h3>One puzzle, as the converter reads it</h3>
           <pre>[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1"]
 [Rating "1400"]
 [Themes "sacrifice"]
 
 1. Qb8+ Nxb8 2. Rd8# *</pre>
-          <div class="tablewrap">
-            <table>
-              <thead><tr><th>Field</th><th>Value in the database</th><th>Where it comes from</th></tr></thead>
-              <tbody>
-                <tr><td class="mono">id</td><td class="mono">1</td><td>The place of the game in the file.</td></tr>
-                <tr><td class="mono">fen</td><td class="mono">4kb1r/p4ppp/1n2q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 1</td><td>The <code>FEN</code> header, taken one move back: the converter adds the opponent's move (here Nd7).</td></tr>
-                <tr><td class="mono">moves</td><td class="mono">b6d7 b3b8 d7b8 d1d8</td><td>That opponent move, then the main line.</td></tr>
-                <tr><td class="mono">rating</td><td class="mono">1400</td><td>The <code>Rating</code> header. Without it, the rating typed in the converter.</td></tr>
-                <tr><td class="mono">rating_deviation</td><td class="mono">75</td><td>Fixed value.</td></tr>
-                <tr><td class="mono">popularity</td><td class="mono">100</td><td>Fixed value.</td></tr>
-                <tr><td class="mono">nb_plays</td><td class="mono">0</td><td>Fixed value.</td></tr>
-                <tr><td class="mono">themes</td><td class="mono">sacrifice, mate, mateIn2, short</td><td>The <code>Themes</code> header, plus the ones the converter adds.</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <ul>
+            <li>Required: the <code>FEN</code> header (the position to solve) and the moves (the solution).</li>
+            <li>Optional headers: <code>Rating</code>, <code>Themes</code>, <code>PuzzleId</code>, <code>RatingDeviation</code>, <code>Popularity</code>, <code>NbPlays</code>. A value given in the PGN is kept as it is.</li>
+            <li>If the line ends on an opponent move, that last move is dropped.</li>
+          </ul>
         </div>
 
       </div>

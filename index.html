@@ -333,10 +333,15 @@ async function convertGame(game, opts, engine) {
   let fenSolver = '';
   moves.forEach((u, i) => { end.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (i === 0) fenSolver = end.fen(); });
   const extra = (h.themes || h.theme || '').split(/[\s,;]+/).filter(Boolean);
-  const rating = Math.min(2800, Math.max(600, parseInt(h.rating || h.puzzlerating || '', 10) || opts.rating));   // the app's range slider goes from 600 to 2800
+
+  // A field that the PGN gives is kept as given; the default is only for a missing header.
+  const int = (v, def) => (/^\s*-?\d+\s*$/.test(v || '') ? parseInt(v, 10) : def);
+  const deviation = int(h.ratingdeviation, 75), popularity = int(h.popularity, 100), plays = int(h.nbplays, 0);
+  const givenId = int(h.puzzleid || h.id, null);
+  const rating = int(h.rating || h.puzzlerating, Math.min(2800, Math.max(600, opts.rating)));   // only the typed rating is held inside the app's slider range, 600 to 2800
   const players = [h.white, h.black].filter((x) => x && x !== '?').join(' vs ');
   const label = h.event && h.event !== '?' ? h.event + (players && players.length < 40 ? ' (' + players + ')' : '') : players;
-  return { fen, moves: moves.join(' '), rating, themes: themesFor(fenSolver, moves, end.isCheckmate(), extra), label, leadSan, invented, sanLine: sanLine.join(' '), note };
+  return { fen, moves: moves.join(' '), rating, deviation, popularity, plays, givenId, themes: themesFor(fenSolver, moves, end.isCheckmate(), extra), label, leadSan, invented, sanLine: sanLine.join(' '), note };
 }
 
 /* ---------- writing the DuckDB file ---------- */
@@ -358,11 +363,16 @@ async function buildDatabase(puzzles) {
   await run('CREATE TABLE themes(id INTEGER PRIMARY KEY, "name" VARCHAR NOT NULL)');
   await run('CREATE TABLE puzzle_themes(puzzle_id INTEGER NOT NULL, theme_id INTEGER NOT NULL)');
   const themeIds = new Map(), pRows = [], ptRows = [];
-  puzzles.forEach((p, i) => {
-    pRows.push(`(${i + 1}, ${q(p.fen)}, ${q(p.moves)}, ${p.rating}, 75, 100, 0)`);
+  // The id of the PGN is kept when it is a whole number not used yet; the others take the next free number.
+  const used = new Set();
+  for (const p of puzzles) { if (p.givenId !== null && p.givenId >= 0 && !used.has(p.givenId)) { p.id = p.givenId; used.add(p.id); } else p.id = null; }
+  let next = 1;
+  for (const p of puzzles) { if (p.id === null) { while (used.has(next)) next++; p.id = next; used.add(next); } }
+  puzzles.forEach((p) => {
+    pRows.push(`(${p.id}, ${q(p.fen)}, ${q(p.moves)}, ${p.rating}, ${p.deviation}, ${p.popularity}, ${p.plays})`);
     for (const t of p.themes) {
       if (!themeIds.has(t)) themeIds.set(t, themeIds.size + 1);
-      ptRows.push(`(${i + 1}, ${themeIds.get(t)})`);
+      ptRows.push(`(${p.id}, ${themeIds.get(t)})`);
     }
   });
   for (let i = 0; i < pRows.length; i += 500) await run('INSERT INTO puzzles VALUES ' + pRows.slice(i, i + 500).join(','));
